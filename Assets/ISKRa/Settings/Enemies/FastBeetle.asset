@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03e9d7d892988674d9f2e3cd6de5b972, type: 3}
+  m_Name: FastBeetle
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySettings
+  _maxDurability: 170
+  _moveSpeed: 3
+  _damage: 7
+  _attackInterval: 0.7
+  _attackRange: 1
+  _scrapReward: 5
+  _bulletDamage: 1
+  _energyDamage: 1
+  _piercingDamage: 1
+  _explosiveDamage: 1
+  _prototypeColor: {r: 1, g: 1, b: 1, a: 1}

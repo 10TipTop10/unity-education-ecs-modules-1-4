@@ -112,7 +112,7 @@ MonoBehaviour:
   _turretRotationSpeed: 180
   _maxAimAngle: 5
   _attackInterval: 0.1
-  _attackRange: 3.5
+  _attackRange: 7
   _targetHeightOffset: 0.5
 --- !u!114 &7688124199443341213
 MonoBehaviour:

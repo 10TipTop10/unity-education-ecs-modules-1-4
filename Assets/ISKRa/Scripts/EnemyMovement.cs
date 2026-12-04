@@ -9,6 +9,8 @@ public class EnemyMovement : MonoBehaviour
     [SerializeField] private NavMeshAgent _agent;
     private float _normalSpeed;
     private bool _routeCompleted;
+    private bool _hasVisibleTarget;
+    private bool _isFiring;
     private int _currentPointIndex = 0;
 
     public bool RouteCompleted => _routeCompleted;
@@ -27,7 +29,10 @@ public class EnemyMovement : MonoBehaviour
     {
         if (_routeCompleted) return;
         if (_agent.pathPending) return;
-        if (_agent.remainingDistance > _agent.stoppingDistance + 0.05f) return;
+        float arrivalDistance = _currentPointIndex < _route.Count - 1
+            ? Mathf.Max(_agent.stoppingDistance + 0.05f, _agent.radius * 2f + 0.2f)
+            : _agent.stoppingDistance + 0.05f;
+        if (_agent.remainingDistance > arrivalDistance) return;
 
         _currentPointIndex++;
         if (_currentPointIndex < _route.Count)
@@ -44,16 +49,31 @@ public class EnemyMovement : MonoBehaviour
         _route = route;
     }
 
+    public void SetNormalSpeed(float speed)
+    {
+        _normalSpeed = speed;
+        _agent.speed = speed;
+    }
+
     public void SetCombatState(bool inCombat)
     {
-        if(!_agent.enabled || !_agent.isOnNavMesh) return;
+        _hasVisibleTarget = inCombat;
+        UpdateCombatMovement();
+    }
 
-        bool shouldStop = inCombat && _combatMovementMode == CombatMovementMode.Stop;
+    public void SetFiring(bool firing)
+    {
+        _isFiring = firing;
+        UpdateCombatMovement();
+    }
 
-        _agent.isStopped = shouldStop;
-
-        bool shouldSlowDown = inCombat && _combatMovementMode == CombatMovementMode.SlowDown;
-
-        _agent.speed = shouldSlowDown ? _normalSpeed * _combatSpeed : _normalSpeed; 
+    private void UpdateCombatMovement()
+    {
+        if (!_agent.enabled || !_agent.isOnNavMesh) return;
+        _agent.isStopped = _isFiring && _combatMovementMode == CombatMovementMode.Stop;
+        bool slow = _combatMovementMode == CombatMovementMode.Stop
+            ? _hasVisibleTarget
+            : _combatMovementMode == CombatMovementMode.SlowDown && _isFiring;
+        _agent.speed = slow ? _normalSpeed * _combatSpeed : _normalSpeed;
     }
 }

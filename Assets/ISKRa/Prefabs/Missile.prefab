@@ -48,6 +48,7 @@ MonoBehaviour:
   _speed: 8
   _hitDistance: 0.2
   _maxLifetime: 5
+  _blastRadius: 1
 --- !u!1 &2600288973716997790
 GameObject:
   m_ObjectHideFlags: 0

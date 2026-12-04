@@ -18,6 +18,11 @@ public class ScrapReward : MonoBehaviour
         _storage = storage;
     }
 
+    public void SetAmount(int amount)
+    {
+        _scrapAmount = Mathf.Max(0, amount);
+    }
+
     private void OnEnable()
     {
         _durability.Depleted += OnDepleted;

@@ -65,7 +65,7 @@ public class ProjectileWeapon : Weapon
             _firePoint.position,
             _firePoint.rotation);
 
-        missile.Initialize(target, _damage);
+        missile.Initialize(target, _damage, transform.root);
 
         _missilesRemaining--;
 

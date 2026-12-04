@@ -14,6 +14,7 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<GameObject> _aliveEnemies = new();
     private bool _isPreparing;
     private bool _startWaveRequested;
+    private int _spawningGroups;
 
     public event Action<int, int, float> PreparationStarted;
     public event Action<int, int> WaveIncomingStarted;
@@ -33,17 +34,51 @@ public class EnemySpawner : MonoBehaviour
         _startWaveRequested = true;
     }
 
-    private void SpawnEnemy(GameObject enemyPrefab)
+    private void SpawnEnemy(EnemySpawnGroup group)
     {
-        GameObject enemy = Instantiate(enemyPrefab, transform.position, transform.rotation);
+        Transform spawnPoint = group.SpawnPoint != null ? group.SpawnPoint : transform;
+        EnemyRoute route = group.Route != null ? group.Route : _route;
+        GameObject enemy = Instantiate(group.EnemyPrefab, spawnPoint.position, spawnPoint.rotation);
 
-        enemy.GetComponent<EnemyMovement>().SetRoute(_route);
+        EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+        movement.SetRoute(route);
         enemy.GetComponent<EnemyAttack>().SetTargets(_baseTarget, _playerTarget);
+
         if(enemy.TryGetComponent(out ScrapReward reward))
         {
             reward.SetStorage(_scrapStorage);
         }
+
+        if (group.Settings != null)
+        {
+            EnemySettings settings = group.Settings;
+            Durability durability = enemy.GetComponent<Durability>();
+            durability.SetMaxDurability(settings.MaxDurability);
+            durability.SetEnemySettings(settings);
+            movement.SetNormalSpeed(settings.MoveSpeed);
+            enemy.GetComponent<EnemyAttack>().SetSettings(settings);
+            if (reward != null) reward.SetAmount(settings.ScrapReward);
+            TintPrototype(enemy, settings.PrototypeColor);
+        }
         _aliveEnemies.Add(enemy);
+    }
+
+    private void TintPrototype(GameObject enemy, Color color)
+    {
+        MaterialPropertyBlock properties = new MaterialPropertyBlock();
+
+        foreach (Renderer renderer in enemy.GetComponentsInChildren<Renderer>())
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] == null || !materials[i].HasProperty("_BaseColor")) continue;
+                renderer.GetPropertyBlock(properties, i);
+                properties.SetColor("_BaseColor", materials[i].GetColor("_BaseColor") * color);
+                renderer.SetPropertyBlock(properties, i);
+                properties.Clear();
+            }
+        }
     }
 
     private IEnumerator SpawnWaves()
@@ -75,35 +110,46 @@ public class EnemySpawner : MonoBehaviour
             _isPreparing = false;
 
             if (_baseTarget == null || _baseTarget.CurrentDurability <= 0) yield break;
-
             WaveIncomingStarted?.Invoke(waveNumber, _waves.Length);
-
             yield return new WaitForSeconds(_waveIncomingDuration);
 
             if (_baseTarget == null || _baseTarget.CurrentDurability <= 0) yield break;
-
             WaveStarted?.Invoke(waveNumber, _waves.Length);
+            _spawningGroups = 0;
 
-            for (int i = 0; i < wave.EnemyCount; i++)
+            if (wave.Groups != null)
             {
-                if (_baseTarget == null || _baseTarget.CurrentDurability <= 0) yield break;
-                
-                SpawnEnemy(wave.EnemyPrefab);
-
-                if (i < wave.EnemyCount - 1)
+                foreach (EnemySpawnGroup group in wave.Groups)
                 {
-                    yield return new WaitForSeconds(wave.SpawnInterval);
+                    if (group == null || group.EnemyPrefab == null || group.EnemyCount <= 0) continue;
+                    _spawningGroups++;
+                    StartCoroutine(SpawnGroup(group));
                 }
             }
-            while(_aliveEnemies.Count > 0)
+            while (_spawningGroups > 0 || _aliveEnemies.Count > 0)
             {
                 if (_baseTarget == null || _baseTarget.CurrentDurability <= 0) yield break;
-
                 _aliveEnemies.RemoveAll(enemy => enemy == null);
 
                 yield return null;
             }
         }
         AllWavesCompleted?.Invoke();
+    }
+
+    private IEnumerator SpawnGroup(EnemySpawnGroup group)
+    {
+        if (group.StartDelay > 0f)
+            yield return new WaitForSeconds(group.StartDelay);
+
+        for (int i = 0; i < group.EnemyCount; i++)
+        {
+            if (_baseTarget == null || _baseTarget.CurrentDurability <= 0) break;
+            SpawnEnemy(group);
+            if (i < group.EnemyCount - 1)
+                yield return new WaitForSeconds(group.SpawnInterval);
+        }
+
+        _spawningGroups--;
     }
 }

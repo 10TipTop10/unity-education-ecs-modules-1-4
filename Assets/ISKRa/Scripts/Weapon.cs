@@ -9,6 +9,7 @@ public abstract class Weapon : MonoBehaviour
     [SerializeField] protected bool _verticalAim;
 
     public abstract void Tick(EnemyTarget target);
+    public virtual void Stop() { }
 
     protected bool CanAttack(EnemyTarget target)
     {
