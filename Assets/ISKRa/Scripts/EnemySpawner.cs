@@ -14,6 +14,8 @@ public class EnemySpawner : MonoBehaviour
     private readonly List<GameObject> _aliveEnemies = new();
     private bool _isPreparing;
     private bool _startWaveRequested;
+    private bool _missionStarted;
+    private DifficultyProfile _difficultyProfile;
     private int _spawningGroups;
 
     public event Action<int, int, float> PreparationStarted;
@@ -22,9 +24,22 @@ public class EnemySpawner : MonoBehaviour
     public event Action AllWavesCompleted;
 
 
-    private void Start()
+    public void StartMission()
     {
+        if (_missionStarted) return;
+        if (_difficultyProfile == null)
+        {
+            Debug.LogError("Нельзя начать миссию: профиль сложности не загружен.");
+            return;
+        }
+        _missionStarted = true;
         StartCoroutine(SpawnWaves());
+    }
+
+    public void SetDifficulty(DifficultyProfile profile)
+    {
+        if (_missionStarted) return;
+        _difficultyProfile = profile;
     }
 
     public void SkipPreparation()
@@ -41,8 +56,10 @@ public class EnemySpawner : MonoBehaviour
         GameObject enemy = Instantiate(group.EnemyPrefab, spawnPoint.position, spawnPoint.rotation);
 
         EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+        EnemyAttack attack = enemy.GetComponent<EnemyAttack>();
+        Durability durability = enemy.GetComponent<Durability>();
         movement.SetRoute(route);
-        enemy.GetComponent<EnemyAttack>().SetTargets(_baseTarget, _playerTarget);
+        attack.SetTargets(_baseTarget, _playerTarget);
 
         if(enemy.TryGetComponent(out ScrapReward reward))
         {
@@ -52,14 +69,16 @@ public class EnemySpawner : MonoBehaviour
         if (group.Settings != null)
         {
             EnemySettings settings = group.Settings;
-            Durability durability = enemy.GetComponent<Durability>();
             durability.SetMaxDurability(settings.MaxDurability);
             durability.SetEnemySettings(settings);
             movement.SetNormalSpeed(settings.MoveSpeed);
-            enemy.GetComponent<EnemyAttack>().SetSettings(settings);
+            attack.SetSettings(settings);
             if (reward != null) reward.SetAmount(settings.ScrapReward);
             TintPrototype(enemy, settings.PrototypeColor);
         }
+        durability.SetMaxDurability(Mathf.Max(1, Mathf.RoundToInt(
+            durability.MaxDurability * _difficultyProfile.enemyHealthMultiplier)));
+        attack.SetDifficultyDamageMultiplier(_difficultyProfile.enemyDamageMultiplier);
         _aliveEnemies.Add(enemy);
     }
 

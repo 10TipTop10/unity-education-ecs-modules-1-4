@@ -1,0 +1,24 @@
+{
+  "profiles": [
+    {
+      "id": "easy",
+      "enemyHealthMultiplier": 0.75,
+      "enemyDamageMultiplier": 0.75
+    },
+    {
+      "id": "normal",
+      "enemyHealthMultiplier": 1.0,
+      "enemyDamageMultiplier": 1.0
+    },
+    {
+      "id": "hard",
+      "enemyHealthMultiplier": 1.5,
+      "enemyDamageMultiplier": 1.5
+    },
+    {
+      "id": "veryHard",
+      "enemyHealthMultiplier": 2,
+      "enemyDamageMultiplier": 2
+    }
+  ]
+}

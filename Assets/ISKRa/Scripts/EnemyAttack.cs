@@ -27,6 +27,7 @@ public class EnemyAttack : MonoBehaviour
     private Collider _baseCollider;
     private Collider _playerCollider;
     private EnemySettings _settings;
+    private float _difficultyDamageMultiplier = 1f;
     private Vector3 _aimTargetPosition;
     private bool _hasAimTarget;
     private Durability _chargingTarget;
@@ -36,7 +37,8 @@ public class EnemyAttack : MonoBehaviour
     private readonly RaycastHit[] _shieldHits = new RaycastHit[32];
     private readonly RaycastHit[] _obstacleHits = new RaycastHit[32];
 
-    private int Damage => _settings != null ? _settings.Damage : _damage;
+    private int Damage => Mathf.Max(1, Mathf.RoundToInt(
+        (_settings != null ? _settings.Damage : _damage) * _difficultyDamageMultiplier));
     private float AttackInterval => _settings != null ? _settings.AttackInterval : _attackInterval;
     private float AttackRange => _settings != null ? _settings.AttackRange : _attackRange;
 
@@ -173,6 +175,11 @@ public class EnemyAttack : MonoBehaviour
     public void SetSettings(EnemySettings settings)
     {
         _settings = settings;
+    }
+
+    public void SetDifficultyDamageMultiplier(float multiplier)
+    {
+        _difficultyDamageMultiplier = multiplier;
     }
 
     public bool TryGetProjectileTarget(Durability target, out Vector3 point, out Durability hitTarget)
