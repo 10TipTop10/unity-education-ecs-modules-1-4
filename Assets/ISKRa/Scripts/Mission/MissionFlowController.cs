@@ -10,53 +10,25 @@ public sealed class MissionFlowController : MonoBehaviour
 
     public static string SelectedDifficultyId { get; private set; } = "normal";
 
-    private EnemySpawner _spawner;
-    private MissionController _mission;
-    private MissionMenuView _menu;
+    [SerializeField] private EnemySpawner _spawner;
+    [SerializeField] private MissionController _mission;
+    [SerializeField] private MissionMenuView _menu;
     private DifficultyConfig _difficultyConfig;
     private bool _started;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetSession()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
         _restartIntoMission = false;
         SelectedDifficultyId = "normal";
     }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void SubscribeToSceneLoads()
+    private void Start()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (!Application.isPlaying || scene.name != "ISKRaPrototype") return;
-
-        MissionController mission = FindFirstObjectByType<MissionController>();
-        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
-        GameObject canvasObject = GameObject.Find("Canvas");
-        Transform menuScreens = canvasObject != null ? canvasObject.transform.Find("MenuScreens") : null;
-        if (mission == null || spawner == null || canvasObject == null ||
-            canvasObject.GetComponent<Canvas>() == null || menuScreens == null)
+        if (_mission == null || _spawner == null || _menu == null)
         {
-            Debug.LogError("Не удалось создать меню ISKRa: проверьте MissionController, EnemySpawner и Canvas/MenuScreens в сцене.");
+            Debug.LogError("Не назначены ссылки MissionFlowController в Inspector.", this);
             return;
         }
-
-        GameObject controllerObject = new GameObject("Mission Flow Controller");
-        MissionFlowController controller = controllerObject.AddComponent<MissionFlowController>();
-        controller.Initialize(mission, spawner, menuScreens.gameObject);
-    }
-
-    private void Initialize(MissionController mission, EnemySpawner spawner, GameObject menuScreensObject)
-    {
-        _mission = mission;
-        _spawner = spawner;
-        _menu = menuScreensObject.AddComponent<MissionMenuView>();
-        _menu.Initialize(this);
         _mission.StateChanged += OnMissionStateChanged;
 
         bool startAfterLoad = _restartIntoMission;
@@ -82,7 +54,7 @@ public sealed class MissionFlowController : MonoBehaviour
         {
             if (this == null) return;
             Debug.LogError($"Ошибка загрузки профилей сложности: {exception}");
-            _menu.SetConfigurationStatus("ОШИБКА ЗАГРУЗКИ • СМ. CONSOLE", false);
+            _menu.SetConfigurationStatus("ОШИБКА ЗАГРУЗКИ. СМ. CONSOLE", false);
         }
     }
 
