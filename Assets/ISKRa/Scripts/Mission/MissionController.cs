@@ -26,7 +26,8 @@ public class MissionController : MonoBehaviour
 
     private void SetState(MissionState state)
     {
-        if(CurrentState == state) return;
+        if (CurrentState == state || CurrentState == MissionState.Defeat ||
+            (CurrentState == MissionState.Victory && state != MissionState.Defeat)) return;
 
         CurrentState = state;
         StateChanged?.Invoke(CurrentState);

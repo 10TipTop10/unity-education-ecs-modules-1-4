@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -13,8 +14,13 @@ public sealed class MissionFlowController : MonoBehaviour
     [SerializeField] private EnemySpawner _spawner;
     [SerializeField] private MissionController _mission;
     [SerializeField] private MissionMenuView _menu;
+    [SerializeField, Min(0.1f)] private float _defeatSlowMotionDuration = 1.1f;
+    [SerializeField, Range(0.05f, 1f)] private float _defeatTimeScale = 0.2f;
+    [SerializeField, Min(0.1f)] private float _resultFadeDuration = 0.45f;
     private DifficultyConfig _difficultyConfig;
     private bool _started;
+    private bool _resultOpening;
+    private float _normalFixedDeltaTime;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetSession()
@@ -24,6 +30,7 @@ public sealed class MissionFlowController : MonoBehaviour
     }
     private void Start()
     {
+        _normalFixedDeltaTime = Time.fixedDeltaTime;
         if (_mission == null || _spawner == null || _menu == null)
         {
             Debug.LogError("Не назначены ссылки MissionFlowController в Inspector.", this);
@@ -75,7 +82,7 @@ public sealed class MissionFlowController : MonoBehaviour
 
         _spawner.SetDifficulty(profile);
         _started = true;
-        Time.timeScale = 1f;
+        SetTimeScale(1f);
         _menu.Hide();
         _spawner.StartMission();
         Debug.Log($"Профиль сложности: {profile.id}, прочность врагов x{profile.enemyHealthMultiplier}, урон x{profile.enemyDamageMultiplier}");
@@ -83,16 +90,52 @@ public sealed class MissionFlowController : MonoBehaviour
 
     private void OpenMainMenu()
     {
-        Time.timeScale = 0f;
+        SetTimeScale(0f);
         _menu.ShowTitle(SelectedDifficultyId);
     }
 
     private void OnMissionStateChanged(MissionState state)
     {
-        if (state != MissionState.Victory && state != MissionState.Defeat) return;
+        if (state != MissionState.Defeat || _resultOpening) return;
+        StartCoroutine(ShowDefeatResult());
+    }
 
-        Time.timeScale = 0f;
+    public void CompleteMission()
+    {
+        if (_mission.CurrentState != MissionState.Victory || _resultOpening) return;
+        StartCoroutine(ShowResult(MissionState.Victory));
+    }
+
+    private IEnumerator ShowDefeatResult()
+    {
+        _resultOpening = true;
+        float elapsed = 0f;
+        while (elapsed < 0.25f)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            SetTimeScale(Mathf.Lerp(1f, _defeatTimeScale, Mathf.Clamp01(elapsed / 0.25f)));
+            yield return null;
+        }
+
+        yield return new WaitForSecondsRealtime(Mathf.Max(0f, _defeatSlowMotionDuration - 0.25f));
+        yield return ShowResult(MissionState.Defeat);
+    }
+
+    private IEnumerator ShowResult(MissionState state)
+    {
+        _resultOpening = true;
+
+        SetTimeScale(0f);
         _menu.ShowResult(state, _mission.CurrentWave, _mission.TotalWaves);
+        float elapsed = 0f;
+        while (elapsed < _resultFadeDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float progress = Mathf.Clamp01(elapsed / _resultFadeDuration);
+            _menu.SetResultOpacity(Mathf.SmoothStep(0f, 1f, progress));
+            yield return null;
+        }
+        _menu.SetResultOpacity(1f);
     }
 
     public void RetryMission()
@@ -107,10 +150,16 @@ public sealed class MissionFlowController : MonoBehaviour
         ReloadScene();
     }
 
-    private static void ReloadScene()
+    private void ReloadScene()
     {
-        Time.timeScale = 1f;
+        SetTimeScale(1f);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    private void SetTimeScale(float scale)
+    {
+        Time.timeScale = scale;
+        Time.fixedDeltaTime = scale > 0f ? _normalFixedDeltaTime * scale : _normalFixedDeltaTime;
     }
 
     public void QuitGame()
@@ -125,6 +174,6 @@ public sealed class MissionFlowController : MonoBehaviour
     private void OnDestroy()
     {
         if (_mission != null) _mission.StateChanged -= OnMissionStateChanged;
-        Time.timeScale = 1f;
+        SetTimeScale(1f);
     }
 }

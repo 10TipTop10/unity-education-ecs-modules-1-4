@@ -79,13 +79,15 @@ public class PlayerMovement : MonoBehaviour
 
                 Vector3 desiredForward = _isReversing ? -travelForward : travelForward;
                 Quaternion targetRotation = Quaternion.LookRotation(desiredForward, Vector3.up);
-                _transform.rotation = Quaternion.RotateTowards(_transform.rotation, targetRotation,
+                Quaternion rotation = Quaternion.RotateTowards(_rigidbody.rotation, targetRotation,
                     _rotationSpeed * Time.fixedDeltaTime);
+                _rigidbody.MoveRotation(rotation);
 
-                float facing = Vector3.Dot(_transform.forward, travelForward);
+                Vector3 forward = rotation * Vector3.forward;
+                float facing = Vector3.Dot(forward, travelForward);
                 float facingAmount = _isReversing ? Mathf.Clamp01(-facing) : Mathf.Clamp01(facing);
                 float speed = (_isReversing ? _reverseSpeed : _forwardSpeed) * SpeedMultiplier;
-                desiredVelocity = _transform.forward * (_isReversing ? -1f : 1f) *
+                desiredVelocity = forward * (_isReversing ? -1f : 1f) *
                     speed * facingAmount * travelDirection.magnitude * Mathf.Clamp01(input.magnitude);
             }
         }

@@ -1,8 +1,6 @@
-using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class MissionView : MonoBehaviour
 {
@@ -16,7 +14,7 @@ public class MissionView : MonoBehaviour
     [Header("Объекты")]
     [SerializeField] private GameObject _timeIcon;
     [SerializeField] private GameObject _nextWaveButton;
-    [SerializeField] private GameObject _restartButton;
+    [SerializeField] private GameObject _completeButton;
 
     private Coroutine _countdownCoroutine;
 
@@ -30,7 +28,7 @@ public class MissionView : MonoBehaviour
     {
         StopCountdown();
 
-        _restartButton.SetActive(state == MissionState.Victory || state == MissionState.Defeat);
+        _completeButton.SetActive(state == MissionState.Victory);
 
         switch (state)
         {
@@ -53,11 +51,6 @@ public class MissionView : MonoBehaviour
                 ShowDefeat();
                 break;
         }
-    }
-
-    public void RestartMission()
-    {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     private void ShowNonStarted()

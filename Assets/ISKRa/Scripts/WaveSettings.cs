@@ -12,6 +12,7 @@ public class WaveSettings
 public class EnemySpawnGroup
 {
     public GameObject EnemyPrefab;
+    [EnemySettingsDropdown]
     public EnemySettings Settings;
     public Transform SpawnPoint;
     public EnemyRoute Route;

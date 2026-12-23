@@ -14,6 +14,7 @@ public sealed class MissionMenuView : MonoBehaviour
     [SerializeField] private GameObject _titleScreen;
     [SerializeField] private GameObject _difficultyScreen;
     [SerializeField] private GameObject _resultScreen;
+    [SerializeField] private CanvasGroup _resultCanvasGroup;
     [SerializeField] private Button _startButton;
     [SerializeField] private TMP_Text _selectedDifficulty;
     [SerializeField] private TMP_Text _configurationStatus;
@@ -75,6 +76,15 @@ public sealed class MissionMenuView : MonoBehaviour
             : "МИССИЯ ЗАВЕРШЕНА";
         _resultScreen.SetActive(true);
         _resultScreen.transform.SetAsLastSibling();
+        _resultCanvasGroup.alpha = 0f;
+        _resultCanvasGroup.interactable = false;
+        _resultCanvasGroup.blocksRaycasts = true;
+    }
+
+    public void SetResultOpacity(float opacity)
+    {
+        _resultCanvasGroup.alpha = opacity;
+        _resultCanvasGroup.interactable = opacity >= 1f;
     }
 
     public void Hide()

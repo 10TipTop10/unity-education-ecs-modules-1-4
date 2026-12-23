@@ -30,11 +30,8 @@ public class ScrapReward : MonoBehaviour
 
     private void OnDepleted()
     {
-        if(_storage == null) return;
-
-        _storage.AddScrap(_scrapAmount);
-
-        Debug.Log($"Сырьё: {_storage.CurrentScrap}");
+        if (_storage == null || _scrapAmount <= 0) return;
+        ScrapPile.Drop(_storage, transform.position, _scrapAmount);
     }
 
     private void OnDisable()
